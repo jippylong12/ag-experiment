@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Design Your Own Experiment: The Corn Yield Challenge</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <!-- Chosen Palette: Earthy Neutrals -->
+  <!-- Application Structure Plan: A linear, step-by-step wizard format was chosen to mirror the scientific method's sequential nature. Each step (Problem, Research, Hypothesis, etc.) is a distinct screen. This structure simplifies the process, preventing cognitive overload and allowing students to focus on one decision at a time. The user flow is strictly forward, with choices unlocking the next step, which reinforces the idea that each stage of an experiment builds on the last. This is more intuitive for learning than a dashboard, as the goal is a guided educational journey, not data exploration. -->
+  <!-- Visualization & Content Choices: The core interaction involves making choices via buttons. The primary visualization is a bar chart (Chart.js) to compare corn yields. Goal: Compare experimental outcomes. Method: Bar chart. Interaction: The chart dynamically renders based on the success or failure of the user's experimental design choices. Justification: A bar chart is the clearest way to compare the yields of different test plots, making the experiment's outcome immediately obvious. This visual feedback is more impactful than text alone. All other "visuals" are structured HTML/CSS to represent the flow and choices. -->
+  <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #FDFBF8;
+      color: #4A4A4A;
+    }
+    .step-card {
+      transition: opacity 0.5s ease-in-out, transform 0.5s ease-in-out;
+      border-radius: 12px;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      background-color: white;
+    }
+    .hidden-step {
+      opacity: 0;
+      transform: translateY(20px);
+      display: none;
+    }
+    .visible-step {
+      opacity: 1;
+      transform: translateY(0);
+      display: block;
+    }
+    .choice-button {
+      transition: background-color 0.3s, transform 0.2s, border-color 0.3s;
+      border: 1px solid #D1D5DB;
+      background-color: white;
+      color: #4A4A4A;
+      border-radius: 8px;
+    }
+    .choice-button:hover {
+      transform: translateY(-2px);
+      border-color: #8B4513;
+    }
+    .choice-button.selected {
+      background-color: #8B4513;
+      color: white;
+      border-color: #8B4513;
+    }
+    .chart-container {
+      position: relative;
+      width: 100%;
+      height: 400px;
+      max-height: 50vh;
+      margin: auto;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+<div class="w-full max-w-4xl mx-auto">
+  <header class="text-center mb-8">
+    <h1 class="text-4xl font-bold text-[#4A4A4A]">Design Your Own Experiment</h1>
+    <p class="text-lg text-gray-600 mt-2">The Corn Yield Challenge 🌽</p>
+  </header>
+
+  <main id="app-container">
+    <!-- Step 1: The Problem -->
+    <div id="step-1" class="step-card visible-step p-8">
+      <h2 class="text-2xl font-bold mb-4 text-[#B5651D]">Step 1: The Problem</h2>
+      <p class="mb-4 text-gray-700">The corn harvest on your family's farm was not very good this year. A new company, "Agri-Boost," is selling a liquid fertilizer that costs a lot of money, but they say it can help you grow way more corn. Your family is thinking about buying it, but they want to know if it really works.</p>
+      <p class="font-semibold text-lg text-gray-800">The big question is: Will using the Agri-Boost fertilizer make a big enough difference in your corn yield to be worth the money?</p>
+      <div class="text-right mt-6">
+        <button onclick="nextStep(2)" class="choice-button bg-[#8B4513] text-white font-bold py-2 px-6 hover:bg-[#A0522D]">Start the Experiment</button>
+      </div>
+    </div>
+
+    <!-- Step 2: Research & Source Evaluation -->
+    <div id="step-2" class="step-card hidden-step p-8">
+      <h2 class="text-2xl font-bold mb-4 text-[#B5651D]">Step 2: Research and Find Proof</h2>
+      <p class="mb-4 text-gray-700">Before you begin, you need to find some evidence. Where should you look for the most trustworthy information about this new fertilizer?</p>
+      <div id="source-choices" class="space-y-3">
+        <button data-value="1" onclick="selectChoice('source', 1)" class="w-full text-left p-4 choice-button">An article from a science journal that has been checked by other scientists.</button>
+        <button data-value="2" onclick="selectChoice('source', 2)" class="w-full text-left p-4 choice-button">A brochure from the company that made Agri-Boost, with quotes from farmers.</button>
+        <button data-value="3" onclick="selectChoice('source', 3)" class="w-full text-left p-4 choice-button">A blog post by a farmer who was paid to try the product.</button>
+        <button data-value="4" onclick="selectChoice('source', 4)" class="w-full text-left p-4 choice-button">A short news story from a local TV station.</button>
+      </div>
+      <div id="source-feedback" class="mt-4 text-sm text-gray-600"></div>
+      <div class="text-right mt-6">
+        <button onclick="handleSourceNext()" id="step-2-next" class="choice-button bg-[#8B4513] text-white font-bold py-2 px-6 hover:bg-[#A0522D]" disabled>See What You Found</button>
+      </div>
+    </div>
+
+    <!-- Step 2b: Source Explanation -->
+    <div id="step-2b" class="step-card hidden-step p-8">
+      <h2 class="text-2xl font-bold mb-4 text-[#B5651D]">Why That's Not a Good Source</h2>
+      <p class="mb-4 text-gray-700" id="source-explanation-text"></p>
+      <div class="text-right mt-6">
+        <button onclick="nextStep(2)" class="choice-button bg-gray-500 text-white font-bold py-2 px-6 hover:bg-gray-600">Go Back and Try Again</button>
+      </div>
+    </div>
+
+    <!-- Step 3: Synthesis of Findings -->
+    <div id="step-3" class="step-card hidden-step p-8">
+      <h2 class="text-2xl font-bold mb-4 text-[#B5651D]">Step 3: What You Learned</h2>
+      <p class="mb-4 text-gray-700" id="synthesis-text"></p>
+      <div class="text-right mt-6">
+        <button onclick="nextStep(4)" class="choice-button bg-[#8B4513] text-white font-bold py-2 px-6 hover:bg-[#A0522D]">Make a Good Guess</button>
+      </div>
+    </div>
+
+    <!-- Step 4: Hypothesis Formulation -->
+    <div id="step-4" class="step-card hidden-step p-8">
+      <h2 class="text-2xl font-bold mb-4 text-[#B5651D]">Step 4: Make a Guess (Hypothesis)</h2>
+      <p class="mb-4 text-gray-700">Based on what you've learned, what's the best guess you can make that you can also test in an **experiment**?</p>
+      <div id="hypothesis-choices" class="space-y-3">
+        <button data-value="1" onclick="selectChoice('hypothesis', 1)" class="w-full text-left p-4 choice-button">The new Agri-Boost fertilizer will make the corn look better than the old fertilizer.</button>
+        <button data-value="2" onclick="selectChoice('hypothesis', 2)" class="w-full text-left p-4 choice-button">If we use Agri-Boost on a test field, we will grow more corn than on a test field with the old fertilizer.</button>
+        <button data-value="3" onclick="selectChoice('hypothesis', 3)" class="w-full text-left p-4 choice-button">Agri-Boost fertilizer is the best fertilizer for corn.</button>
+        <button data-value="4" onclick="selectChoice('hypothesis', 4)" class="w-full text-left p-4 choice-button">Using Agri-Boost fertilizer will make the corn plants grow taller.</button>
+      </div>
+      <div id="hypothesis-feedback" class="mt-4 text-sm"></div>
+      <div class="text-right mt-6">
+        <button onclick="handleHypothesisNext()" id="step-4-next" class="choice-button bg-[#8B4513] text-white font-bold py-2 px-6 hover:bg-[#A0522D]" disabled>Plan Your Experiment</button>
+      </div>
+    </div>
+
+    <!-- Step 4b: Hypothesis Explanation -->
+    <div id="step-4b" class="step-card hidden-step p-8">
+      <h2 class="text-2xl font-bold mb-4 text-[#B5651D]">Why That's Not a Good Guess</h2>
+      <p class="mb-4 text-gray-700" id="explanation-text"></p>
+      <div class="text-right mt-6">
+        <button onclick="nextStep(4)" class="choice-button bg-gray-500 text-white font-bold py-2 px-6 hover:bg-gray-600">Go Back and Try Again</button>
+      </div>
+    </div>
+
+    <!-- Step 5: Experimental Design -->
+    <div id="step-5" class="step-card hidden-step p-8">
+      <h2 class="text-2xl font-bold mb-4 text-[#B5651D]">Step 5: Plan Your Experiment</h2>
+      <p class="mb-4 text-gray-700">This is a very important **step** to make sure your results are right. You need to keep things the same and use enough test fields to get good **evidence**.</p>
+      <div class="space-y-6">
+        <div>
+          <h3 class="font-semibold text-lg mb-2">A. How many test fields will you use to get good **proof**?</h3>
+          <div id="plots-choices" class="grid grid-cols-1 md:grid-cols-4 gap-3">
+            <button data-value="1" onclick="selectChoice('plots', 1)" class="p-4 choice-button">One field of each type.</button>
+            <button data-value="2" onclick="selectChoice('plots', 2)" class="p-4 choice-button">Two fields of each type.</button>
+            <button data-value="3" onclick="selectChoice('plots', 3)" class="p-4 choice-button">Four fields of each type.</button>
+            <button data-value="4" onclick="selectChoice('plots', 4)" class="p-4 choice-button">Ten fields of each type.</button>
+          </div>
+        </div>
+        <div>
+          <h3 class="font-semibold text-lg mb-2">B. What things must you keep the SAME on all your test fields?</h3>
+          <div id="variables-choices" class="grid grid-cols-1 md:grid-cols-4 gap-3">
+            <button data-value="1" onclick="selectChoice('variables', 1)" class="p-4 choice-button">Soil type, corn seed type, amount of water, and amount of sun.</button>
+            <button data-value="2" onclick="selectChoice('variables', 2)" class="p-4 choice-button">Only soil type and corn seed type.</button>
+            <button data-value="3" onclick="selectChoice('variables', 3)" class="p-4 choice-button">Only the fertilizer brand and when you use it.</button>
+            <button data-value="4" onclick="selectChoice('variables', 4)" class="p-4 choice-button">The fertilizer brand, field size, and watering schedule.</button>
+          </div>
+        </div>
+      </div>
+      <p id="step-5-guidance" class="mt-4 text-center text-sm font-semibold text-[#B5651D]">Please make one choice from section A and one choice from section B to continue.</p>
+      <div class="text-right mt-6">
+        <button onclick="calculateResults()" id="step-5-next" class="choice-button bg-[#8B4513] text-white font-bold py-2 px-6 hover:bg-[#A0522D]" disabled>Run Experiment</button>
+      </div>
+    </div>
+
+    <!-- Step 6: Data & Analysis -->
+    <div id="step-6" class="step-card hidden-step p-8">
+      <h2 class="text-2xl font-bold mb-4 text-[#B5651D]">Step 6: The Results</h2>
+      <p id="results-text" class="mb-4 text-gray-700"></p>
+      <div class="chart-container">
+        <canvas id="resultsChart"></canvas>
+      </div>
+      <div class="text-right mt-6">
+        <button onclick="nextStep(7)" class="choice-button bg-[#8B4513] text-white font-bold py-2 px-6 hover:bg-[#A0522D]">Make a Conclusion</button>
+      </div>
+    </div>
+
+    <!-- Step 7: Conclusion -->
+    <div id="step-7" class="step-card hidden-step p-8">
+      <h2 class="text-2xl font-bold mb-4 text-[#B5651D]">Step 7: The Final Answer</h2>
+      <p id="conclusion-text" class="text-lg text-gray-800"></p>
+      <div class="text-right mt-6">
+        <button onclick="restart()" class="choice-button bg-gray-500 text-white font-bold py-2 px-6 hover:bg-gray-600">Start Over</button>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+  let currentStep = 1;
+  const userChoices = {
+    source: null,
+    hypothesis: null,
+    plots: null,
+    variables: null
+  };
+  let resultsChartInstance = null;
+  let chartData = {};
+
+  const sourceExplanations = {
+    '2': "A brochure is just a marketing tool. It's meant to sell you something and only shows the good things. This is not real **evidence**.",
+    '3': "A blog post by someone who was paid is not trustworthy. They might be telling you what the company wants you to hear, not the real truth. This is a biased **opinion**, not solid **proof**.",
+    '4': "A short news story might be a good starting point, but it's not detailed enough to help you plan an experiment. It usually doesn't have all the facts or numbers you need for real **evidence**."
+  };
+
+  const hypothesisExplanations = {
+    '1': "This isn't a good way to test it. 'Looks better' is an **opinion** and can't be measured with numbers. You can't get real **proof** from an **opinion**.",
+    '3': "This is a statement of **opinion**, not a guess you can test. It's too big of a claim to prove with just one **experiment**. A good guess is specific.",
+    '4': "This is a testable guess, but it doesn't solve the main problem about corn yield. While height might be part of it, the main question is about how much corn you can grow. A good guess should focus on the main question."
+  };
+
+  function nextStep(step) {
+    let currentStepId = '';
+    if (currentStep === 4.5) {
+      currentStepId = 'step-4b';
+    } else if (currentStep === 2.5) {
+      currentStepId = 'step-2b';
+    } else {
+      currentStepId = `step-${currentStep}`;
+    }
+
+    document.getElementById(currentStepId).classList.remove('visible-step');
+    document.getElementById(currentStepId).classList.add('hidden-step');
+
+    setTimeout(() => {
+      let nextStepId = `step-${step}`;
+      if (step === 2.5) {
+        nextStepId = 'step-2b';
+      } else if (step === 4.5) {
+        nextStepId = 'step-4b';
+      }
+      document.getElementById(nextStepId).classList.remove('hidden-step');
+      document.getElementById(nextStepId).classList.add('visible-step');
+      currentStep = step;
+      if (step === 3) {
+        synthesizeFindings();
+      } else if (step === 7) {
+        drawConclusion();
+      }
+      window.scrollTo(0, 0);
+    }, 300);
+  }
+
+  function handleSourceNext() {
+    if (userChoices.source === 1) {
+      nextStep(3);
+    } else {
+      showSourceExplanation();
+    }
+  }
+
+  function handleHypothesisNext() {
+    if (userChoices.hypothesis === 2) {
+      nextStep(5);
+    } else {
+      showHypothesisExplanation();
+    }
+  }
+
+  function showSourceExplanation() {
+    const explanationTextEl = document.getElementById('source-explanation-text');
+    explanationTextEl.textContent = sourceExplanations[userChoices.source];
+    nextStep(2.5);
+  }
+
+  function showHypothesisExplanation() {
+    const explanationTextEl = document.getElementById('explanation-text');
+    explanationTextEl.textContent = hypothesisExplanations[userChoices.hypothesis];
+    nextStep(4.5);
+  }
+
+  function selectChoice(question, value) {
+    userChoices[question] = value;
+
+    const choiceContainer = document.getElementById(`${question}-choices`);
+    const buttons = choiceContainer.querySelectorAll('button');
+    buttons.forEach(button => {
+      button.classList.remove('selected');
+      if (button.dataset.value == value) {
+        button.classList.add('selected');
+      }
+    });
+
+    if (question === 'source') {
+      document.getElementById('step-2-next').disabled = false;
+    }
+    if (question === 'hypothesis') {
+      const feedbackEl = document.getElementById('hypothesis-feedback');
+      if (value === 2) {
+        feedbackEl.textContent = "Great! This is the best guess. It is specific and something you can test to get real proof.";
+        userChoices.hypothesisValid = true;
+      } else {
+        feedbackEl.textContent = "";
+        userChoices.hypothesisValid = false;
+      }
+      document.getElementById('step-4-next').disabled = false;
+    }
+    if (userChoices.plots && userChoices.variables) {
+      document.getElementById('step-5-next').disabled = false;
+      document.getElementById('step-5-guidance').classList.add('hidden');
+    } else {
+      document.getElementById('step-5-next').disabled = true;
+      if (userChoices.plots || userChoices.variables) {
+        document.getElementById('step-5-guidance').classList.remove('hidden');
+      }
+    }
+  }
+
+  function synthesizeFindings() {
+    const synthesisTextEl = document.getElementById('synthesis-text');
+    if (userChoices.source === 1) {
+      synthesisTextEl.textContent = "You found good evidence! The science paper from the journal gave you some background on how these fertilizers work. It told you that while they might help, they don't always work the same in every kind of field. This helps you plan a better experiment.";
+    } else {
+      synthesisTextEl.textContent = "Your research from blogs or marketing ads isn't good evidence. It gives you a biased **opinion** and not solid **proof**. It will be hard to plan a good **experiment** with this kind of information.";
+    }
+  }
+
+  function calculateResults() {
+    const resultsTextEl = document.getElementById('results-text');
+    let outcome = 'fail';
+
+    // Define all possible chart data for each outcome
+    const bestCaseData = {
+      labels: ['Old Fertilizer (Avg)', 'Agri-Boost (Avg)'],
+      data: [165, 190],
+      text: "Your plan was perfect! You used lots of test fields for both kinds of fertilizer and kept everything else the same. Answer the questions on your handout under **Graph Analysis"
+    };
+
+    const goodCaseData = {
+      labels: ['Old Fertilizer', 'Agri-Boost'],
+      data: [165, 190],
+      text: "Your plan was pretty good. You kept things the same, but you didn't have enough test fields to be completely sure."
+    };
+
+    const failCaseData = {
+      labels: ['Agri-Boost Field 1', 'Agri-Boost Field 2', 'Old Fertilizer Field'],
+      data: [190, 150, 160],
+      text: "Your experiment has failed. Try redesigning it!"
+    };
+
+    // Logic to determine the outcome
+    if (userChoices.hypothesisValid && userChoices.source === 1 && (userChoices.plots === 3 || userChoices.plots === 4) && userChoices.variables === 1) {
+      outcome = 'best';
+      chartData = bestCaseData;
+    } else if (userChoices.hypothesisValid && (userChoices.plots === 2 || userChoices.plots === 3 || userChoices.plots === 4) && userChoices.variables === 1) {
+      outcome = 'good';
+      chartData = goodCaseData;
+    } else {
+      outcome = 'fail';
+      chartData = failCaseData;
+    }
+
+    resultsTextEl.textContent = chartData.text;
+    userChoices.outcome = outcome;
+    renderChart(chartData.labels, chartData.data);
+    nextStep(6);
+  }
+
+  function renderChart(labels, data) {
+    const ctx = document.getElementById('resultsChart').getContext('2d');
+    if (resultsChartInstance) {
+      resultsChartInstance.destroy();
+    }
+    resultsChartInstance = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: labels,
+        datasets: [{
+          label: 'Bushels per Acre',
+          data: data,
+          backgroundColor: ['#D2B48C', '#8B4513'],
+          borderColor: ['#CD853F', '#A0522D'],
+          borderWidth: 1
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          y: {
+            beginAtZero: true,
+            title: {
+              display: true,
+              text: 'Corn Yield (Bushels per Acre)'
+            }
+          }
+        },
+        plugins: {
+          legend: {
+            display: false
+          },
+          title: {
+            display: true,
+            text: 'Results from Your Experiment'
+          }
+        }
+      }
+    });
+  }
+
+  function drawConclusion() {
+    const conclusionTextEl = document.getElementById('conclusion-text');
+    if (userChoices.outcome === 'best' || userChoices.outcome === 'good') {
+      conclusionTextEl.textContent = "Based on your strong **experiment** you have the **evidence** you need to help your family make a smart choice. Write your final conclusion.";
+    } else {
+      conclusionTextEl.textContent = "Your data doesn't help you much because your **experiment** was planned the wrong **way**. You can't get a good **conclusion** from these results. You need to go back to the planning **steps** and try again to get the proof you need.";
+    }
+  }
+
+  function restart() {
+    Object.keys(userChoices).forEach(key => userChoices[key] = null);
+    document.querySelectorAll('.choice-button.selected').forEach(btn => btn.classList.remove('selected'));
+    document.getElementById('step-2-next').disabled = true;
+    document.getElementById('step-4-next').disabled = true;
+    document.getElementById('step-5-next').disabled = true;
+    document.getElementById('step-5-guidance').classList.remove('hidden');
+    document.getElementById('source-feedback').textContent = '';
+    document.getElementById('synthesis-text').textContent = '';
+    document.getElementById('hypothesis-feedback').textContent = '';
+
+    if (resultsChartInstance) {
+      resultsChartInstance.destroy();
+      resultsChartInstance = null;
+    }
+    nextStep(1);
+  }
+</script>
+</body>
+</html>
